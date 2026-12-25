@@ -12,10 +12,13 @@ from quant_core.validation.runner import QuantResearchEngine
 def test_api_endpoints_with_synthetic_panel(synthetic_panel: MarketPanel) -> None:
     """Verify all REST endpoints serialize valid, finite JSON payloads."""
     orig_panel, orig_engine, orig_int = state.panel, state.engine, state.integrity_cache
+    orig_bt_cache, orig_cmp_cache = dict(state.backtest_response_cache), dict(state.compare_response_cache)
     try:
         state.panel = synthetic_panel
         state.engine = QuantResearchEngine(synthetic_panel)
         state.integrity_cache = get_data_integrity_summary(synthetic_panel)
+        state.backtest_response_cache.clear()
+        state.compare_response_cache.clear()
 
         client = TestClient(app)
 
@@ -57,6 +60,8 @@ def test_api_endpoints_with_synthetic_panel(synthetic_panel: MarketPanel) -> Non
         assert r_cmp.status_code == 200
         cmp_data = r_cmp.json()
         assert len(cmp_data["strategies"]) == 5
-        assert len(cmp_data["equity_curves"]) > 100
+        assert len(cmp_data["equity_curves"]) > 40
     finally:
         state.panel, state.engine, state.integrity_cache = orig_panel, orig_engine, orig_int
+        state.backtest_response_cache = orig_bt_cache
+        state.compare_response_cache = orig_cmp_cache

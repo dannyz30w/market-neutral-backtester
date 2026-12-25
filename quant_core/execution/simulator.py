@@ -378,10 +378,16 @@ def build_equal_risk_pod_blend(
 ) -> BacktestResult:
     """Combine independent strategy sleeves into a strictly causal Equal-Risk Pod Blend.
 
-    On every trading day `t`, sleeve capital allocation weights `omega_k[t]` are inversely
-    proportional to each sleeve's trailing 63-day realized net volatility strictly through `t-1`
-    (zero look-ahead!). Exact accounting identity holds day-by-day:
-      net_ret_pod[t] = gross_ret_pod[t] - tx_cost_pod[t] - borrow_cost_pod[t].
+    Modeling convention (unnetted multi-pod accounting):
+      - Each sleeve executes its own standalone book and incurs its own slippage and borrow costs.
+      - On every trading day `t`, sleeve capital allocation weights `omega_k[t]` are inversely
+        proportional to each sleeve's trailing 63-day realized net volatility strictly through `t-1`
+        (zero look-ahead), bounded in [10%, 45%].
+      - Because opposing trades and positions across pods are not internally crossed, blended costs
+        represent a conservative upper bound relative to a central risk book; daily sleeve-weight
+        re-scaling does not charge separate capital-reallocation turnover.
+      - Exact accounting identity holds day-by-day:
+          net_ret_pod[t] = gross_ret_pod[t] - tx_cost_pod[t] - borrow_cost_pod[t].
     """
     sleeve_ids = list(sleeve_results.keys())
     if not sleeve_ids:

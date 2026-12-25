@@ -29,6 +29,8 @@ class AppState:
     engine: QuantResearchEngine | None = None
     integrity_cache: dict[str, Any] | None = None
     load_seconds: float = 0.0
+    backtest_response_cache: dict[str, dict[str, Any]] = {}
+    compare_response_cache: dict[str, dict[str, Any]] = {}
 
 
 state = AppState()
@@ -59,7 +61,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="ATLAS Market-Neutral L/S Equity Backtester & Factor Risk Engine",
+    title="Orthogon — Market-Neutral L/S Equity Backtester & Factor Risk Engine",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -192,9 +194,16 @@ def data_integrity() -> dict[str, Any]:
 def run_backtest(req: BacktestRequestSchema) -> dict[str, Any]:
     engine = _require_engine()
     t0 = time.perf_counter()
+    cache_key = req.model_dump_json()
+    cached = state.backtest_response_cache.get(cache_key)
+    if cached is not None:
+        return {**cached, "runtime_ms": round((time.perf_counter() - t0) * 1000.0, 1)}
     cfg = _to_engine_config(req)
     payload = engine.run_backtest_payload(cfg)
     payload["runtime_ms"] = round((time.perf_counter() - t0) * 1000.0, 1)
+    if len(state.backtest_response_cache) >= 32:
+        state.backtest_response_cache.pop(next(iter(state.backtest_response_cache)))
+    state.backtest_response_cache[cache_key] = payload
     return payload
 
 
@@ -202,9 +211,16 @@ def run_backtest(req: BacktestRequestSchema) -> dict[str, Any]:
 def compare_strategies(req: BacktestRequestSchema) -> dict[str, Any]:
     engine = _require_engine()
     t0 = time.perf_counter()
+    cache_key = req.model_dump_json()
+    cached = state.compare_response_cache.get(cache_key)
+    if cached is not None:
+        return {**cached, "runtime_ms": round((time.perf_counter() - t0) * 1000.0, 1)}
     cfg = _to_engine_config(req)
     payload = engine.run_comparison_payload(cfg)
     payload["runtime_ms"] = round((time.perf_counter() - t0) * 1000.0, 1)
+    if len(state.compare_response_cache) >= 16:
+        state.compare_response_cache.pop(next(iter(state.compare_response_cache)))
+    state.compare_response_cache[cache_key] = payload
     return payload
 
 

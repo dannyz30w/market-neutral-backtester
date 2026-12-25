@@ -45,6 +45,7 @@ def compute_risk_metrics(
     gross_exposure: pd.Series | None = None,
     net_exposure: pd.Series | None = None,
     max_abs_weight: pd.Series | None = None,
+    rebalance_executed: pd.Series | None = None,
     is_excess_return: bool = True,
     rf_series: pd.Series | None = None,
 ) -> dict[str, float]:
@@ -70,6 +71,7 @@ def compute_risk_metrics(
             "avg_gross_exposure": 0.0,
             "avg_net_exposure": 0.0,
             "max_single_weight": 0.0,
+            "max_rebalance_weight": 0.0,
         }
 
     # For long-only benchmarks (e.g., SPY), subtract RF for excess return Sharpe;
@@ -128,6 +130,12 @@ def compute_risk_metrics(
     avg_gross = float(gross_exposure.reindex(r.index).mean()) if gross_exposure is not None else 0.0
     avg_net = float(net_exposure.reindex(r.index).mean()) if net_exposure is not None else 0.0
     max_w = float(max_abs_weight.reindex(r.index).max()) if max_abs_weight is not None else 0.0
+    if max_abs_weight is not None and rebalance_executed is not None:
+        w_al = max_abs_weight.reindex(r.index)
+        reb_al = rebalance_executed.reindex(r.index).fillna(False).astype(bool)
+        max_reb_w = float(w_al[reb_al].max()) if bool(reb_al.any()) else max_w
+    else:
+        max_reb_w = max_w
 
     return {
         "n_days": float(n),
@@ -147,6 +155,7 @@ def compute_risk_metrics(
         "avg_gross_exposure": avg_gross,
         "avg_net_exposure": avg_net,
         "max_single_weight": max_w,
+        "max_rebalance_weight": max_reb_w,
     }
 
 

@@ -10,6 +10,7 @@ __pycache__/
 web/node_modules/
 web/dist/
 web/.vite/
+*.tsbuildinfo
 
 # Local env & large raw ingestion caches (curated compact Parquet files ~34 MB are tracked for instant demos & CI)
 .env

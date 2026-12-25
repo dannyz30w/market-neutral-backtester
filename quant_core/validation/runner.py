@@ -204,6 +204,7 @@ class QuantResearchEngine:
             gross_exposure=res.gross_exposure,
             net_exposure=res.net_exposure,
             max_abs_weight=res.max_abs_weight,
+            rebalance_executed=res.rebalance_executed,
             is_excess_return=True,
         )
         net_m = compute_risk_metrics(
@@ -213,6 +214,7 @@ class QuantResearchEngine:
             gross_exposure=res.gross_exposure,
             net_exposure=res.net_exposure,
             max_abs_weight=res.max_abs_weight,
+            rebalance_executed=res.rebalance_executed,
             is_excess_return=True,
         )
         spy_m = compute_risk_metrics(
@@ -504,19 +506,28 @@ class QuantResearchEngine:
         net_df = pd.DataFrame({sid: all_results[sid].net_ret for sid in ordered_ids})
         corr = net_df.corr().fillna(0.0)
 
-        # Combined equity curve timeseries (vectorized zip, zero .loc overhead)
+        # Combined equity curve timeseries downsampled weekly (~5x smaller JSON payload for web/Vercel)
+        # while all risk metrics, attribution regressions, and correlations above use exact daily series.
         ref_dates = eq_series["pod_blend"].index
         spy_eq, _ = compute_equity_and_drawdown(self.panel.spy_ret.reindex(ref_dates).fillna(0.0))
         ref_strs = ref_dates.strftime("%Y-%m-%d").tolist()
         spy_arr = spy_eq.to_numpy(dtype=np.float64)
         eq_cols = {sid: eq_series[sid].to_numpy(dtype=np.float64) for sid in ordered_ids}
+        n_pts = len(ref_strs)
+        if n_pts > 400:
+            sample_idx = list(range(0, n_pts, 5))
+            if sample_idx[-1] != n_pts - 1:
+                sample_idx.append(n_pts - 1)
+        else:
+            sample_idx = list(range(n_pts))
+
         curves = [
             {
                 "date": ref_strs[i],
                 "spy": round(float(spy_arr[i]), 5),
                 **{sid: round(float(eq_cols[sid][i]), 5) for sid in ordered_ids},
             }
-            for i in range(len(ref_strs))
+            for i in sample_idx
         ]
 
         avg_pod_weights = (
