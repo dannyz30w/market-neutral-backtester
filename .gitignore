@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node / Web
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Local env & large raw ingestion caches (curated compact Parquet files ~34 MB are tracked for instant demos & CI)
+.env
+data/raw/
+data/curated/*.duckdb
+data/curated/*.duckdb.wal
+
+# OS
+.DS_Store
+Thumbs.db
