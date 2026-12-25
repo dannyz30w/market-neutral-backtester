@@ -1,5 +1,8 @@
 # ATLAS // Market-Neutral Long/Short Equity Backtester & Factor Risk Engine
 
+**Live Dashboard:** https://market-neutral-backtester.vercel.app  
+**Repository:** https://github.com/dannyz30w/market-neutral-backtester
+
 An institutional-style, point-in-time **Market-Neutral Long/Short Equity Backtester and Factor Risk Engine** designed to mirror multi-strategy hedge fund pod-shop research standards: strict zero-look-ahead alignment, dollar/sector/ex-ante beta neutrality via exact convex dual projection, realistic trading friction & tiered short-borrow costs, drawdown circuit breakers, Fama-French 5-Factor + Momentum Newey-West attribution, and transparent data-integrity auditing.
 
 ---
