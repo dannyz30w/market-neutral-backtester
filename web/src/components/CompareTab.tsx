@@ -237,6 +237,11 @@ export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabPro
             Weights dynamically inverse-vol rebalance each day using strictly trailing 63-day realized sleeve volatility
             (<code className="text-slate-300">t-1</code> shifted, zero look-ahead) bounded in [10%, 45%].
           </p>
+          <p className="mt-2 rounded border border-slate-800/80 bg-[#090d14] p-2 text-[10px] leading-relaxed text-slate-400">
+            <strong className="text-slate-300">Unnetted Pod Accounting:</strong> Pod Blend aggregates standalone sleeve
+            returns and costs without internal cross-sleeve netting (conservative upper bound on friction vs. a central
+            risk book; daily sleeve weight scaling does not charge separate capital-reallocation turnover).
+          </p>
         </div>
       </div>
     </div>

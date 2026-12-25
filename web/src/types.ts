@@ -57,6 +57,7 @@ export interface RiskMetrics {
   avg_gross_exposure: number;
   avg_net_exposure: number;
   max_single_weight: number;
+  max_rebalance_weight: number;
 }
 
 export interface FactorRow {

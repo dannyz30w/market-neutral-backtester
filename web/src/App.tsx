@@ -3,12 +3,14 @@ import {
   Activity,
   BarChart3,
   CalendarRange,
+  Check,
   Database,
   GitCompareArrows,
+  Link2,
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
-import { api, DEFAULT_PARAMS } from './api';
+import { api, buildShareableSearch, parseUrlState, type TabId } from './api';
 import type {
   BacktestParams,
   BacktestResponse,
@@ -24,8 +26,6 @@ import { ValidationTab } from './components/ValidationTab';
 import { CompareTab } from './components/CompareTab';
 import { DataIntegrityTab } from './components/DataIntegrityTab';
 
-type TabId = 'overview' | 'attribution' | 'validation' | 'compare' | 'integrity';
-
 const STRESS_PILLS: Array<{ id: string | null; label: string }> = [
   { id: null, label: 'Full Period' },
   { id: 'covid_2020', label: '2020 COVID' },
@@ -35,8 +35,10 @@ const STRESS_PILLS: Array<{ id: string | null; label: string }> = [
 ];
 
 export default function App() {
-  const [params, setParams] = useState<BacktestParams>(DEFAULT_PARAMS);
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [initial] = useState(() => parseUrlState());
+  const [params, setParams] = useState<BacktestParams>(initial.params);
+  const [activeTab, setActiveTab] = useState<TabId>(initial.tab);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [integrity, setIntegrity] = useState<DataIntegrityResponse | null>(null);
   const [backtest, setBacktest] = useState<BacktestResponse | null>(null);
@@ -48,6 +50,21 @@ export default function App() {
   const debounceRef = useRef<number | null>(null);
   const btAbortRef = useRef<AbortController | null>(null);
   const cmpAbortRef = useRef<AbortController | null>(null);
+
+  // Keep shareable URL query string synchronized cleanly without polluting browser history
+  useEffect(() => {
+    const search = buildShareableSearch(params, activeTab);
+    if (window.location.search !== search) {
+      window.history.replaceState(null, '', `${window.location.pathname}${search}`);
+    }
+  }, [params, activeTab]);
+
+  const handleCopyShareLink = useCallback(() => {
+    const url = `${window.location.origin}${window.location.pathname}${buildShareableSearch(params, activeTab)}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 1800);
+  }, [params, activeTab]);
 
   // Load health & data integrity audit once at startup
   useEffect(() => {
@@ -145,7 +162,7 @@ export default function App() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-bold tracking-tight text-white">
-                ATLAS <span className="font-normal text-slate-500">//</span> Market-Neutral L/S Backtester &amp; Factor
+                ORTHOGON <span className="font-normal text-slate-500">//</span> Market-Neutral L/S Backtester &amp; Factor
                 Risk Engine
               </h1>
               <span className="hidden rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono-num text-[10px] font-medium text-emerald-300 sm:inline-flex sm:items-center sm:gap-1">
@@ -154,13 +171,13 @@ export default function App() {
             </div>
             <div className="font-mono-num text-[11px] text-slate-500">
               {health
-                ? `DuckDB + Parquet • ${health.date_start} → ${health.date_end} • ${health.tickers} PIT Equities • ${health.sec_filings.toLocaleString()} SEC Filings`
-                : 'Connecting to local DuckDB + Parquet market store...'}
+                ? `Parquet / DuckDB • ${health.date_start} → ${health.date_end} • ${health.tickers} PIT Equities • ${health.sec_filings.toLocaleString()} SEC Filings`
+                : 'Connecting to local point-in-time market store...'}
             </div>
           </div>
         </div>
 
-        {/* Stress Window Quick Pills + Runtime */}
+        {/* Stress Window Quick Pills + Share + Runtime */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 rounded-md border border-slate-800 bg-[#080c12] p-0.5">
             {STRESS_PILLS.map((p) => {
@@ -179,6 +196,16 @@ export default function App() {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            title="Copy shareable URL with current strategy & risk parameters"
+            className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#080c12] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300"
+          >
+            {copiedLink ? <Check className="h-3 w-3 text-emerald-400" /> : <Link2 className="h-3 w-3" />}
+            {copiedLink ? 'Copied' : 'Share'}
+          </button>
 
           {backtest && (
             <span className="rounded border border-slate-800 bg-[#080c12] px-2 py-1 font-mono-num text-[11px] text-emerald-400">

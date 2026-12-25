@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Start the ATLAS Market-Neutral L/S Backtester FastAPI server and React/Vite dashboard.
+  Start the Orthogon Market-Neutral L/S Backtester FastAPI server and React/Vite dashboard.
 #>
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot

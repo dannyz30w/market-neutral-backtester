@@ -22,7 +22,7 @@ BACKTEST_DEFAULT_START = os.getenv("BACKTEST_DEFAULT_START", "2015-01-02")
 # SEC EDGAR fair-access User-Agent
 SEC_USER_AGENT = os.getenv(
     "SEC_USER_AGENT",
-    "AtlasQuantResearch/1.0 (atlas-research@example.com)",
+    "OrthogonResearch/1.0 (research@orthogon-quant.example)",
 )
 
 # Upstream Free Data Sources

@@ -523,9 +523,14 @@ export function OverviewTab({ data, params }: OverviewTabProps) {
                 {fmtNum(net.avg_gross_exposure, 2)}x / {fmtPct(net.avg_net_exposure, 2, true)}
               </div>
             </div>
-            <div className="rounded bg-[#090d14] p-2">
-              <div className="text-[10px] text-slate-500">Max Single Name</div>
-              <div className="mt-0.5 text-slate-100">{fmtPct(net.max_single_weight, 2)}</div>
+            <div
+              className="rounded bg-[#090d14] p-2"
+              title="Single-name cap is enforced strictly on rebalance dates; weights drift between rebalances."
+            >
+              <div className="text-[10px] text-slate-500">Max Wt (Rebal / Drift)</div>
+              <div className="mt-0.5 text-slate-100">
+                {fmtPct(net.max_rebalance_weight ?? net.max_single_weight, 2)} / {fmtPct(net.max_single_weight, 2)}
+              </div>
             </div>
             <div className="rounded bg-[#090d14] p-2">
               <div className="text-[10px] text-slate-500">CB Active Days</div>
@@ -535,8 +540,8 @@ export function OverviewTab({ data, params }: OverviewTabProps) {
             </div>
           </div>
           <div className="mt-2.5 text-[11px] text-slate-400">
-            Self-financing dollar-neutral L/S spread returns (<code className="text-slate-300">∑w=0</code>) are excess
-            returns over cash; RF is not double-subtracted.
+            Caps bind strictly on rebalance dates (weights drift inter-rebalance). Self-financing L/S spreads (
+            <code className="text-slate-300">∑w=0</code>) are excess returns over cash; RF is not double-subtracted.
           </div>
         </div>
       </div>
