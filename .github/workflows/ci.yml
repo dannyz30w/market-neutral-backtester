@@ -17,9 +17,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install Python dependencies
-        run: |
-          uv venv
-          uv pip install -e ".[dev]"
+        run: uv pip install -e ".[dev]"
 
       - name: Run look-ahead bias, neutrality, accounting & attribution tests
         run: .venv/bin/pytest
