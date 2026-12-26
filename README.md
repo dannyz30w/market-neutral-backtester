@@ -48,7 +48,7 @@ Evaluates all 4 orthogonal sleeves and the causal inverse-volatility Pod Blend s
 ![Pod Blend & Multi-Strategy Comparison](docs/screenshots/03_compare.png)
 
 ### Point-in-Time Data Integrity & Survivorship Bias Audit
-Quantifies daily S&P 500 constituent price coverage (`73.4% → 99.8%`), SEC EDGAR reporting lag (`filed_date − end_date`, median 36–37 days), and audited delisted price gaps directly inside the dashboard.
+Quantifies daily S&P 500 constituent price coverage (`73.4% → 99.8%`), SEC EDGAR reporting lag (`filed_date − end_date`, median 36 days), and audited delisted price gaps directly inside the dashboard.
 
 ![Data Integrity, Universe Coverage & SEC Filing Lag Audit](docs/screenshots/04_integrity.png)
 
