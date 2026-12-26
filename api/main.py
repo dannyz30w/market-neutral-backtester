@@ -160,11 +160,13 @@ def _require_engine() -> QuantResearchEngine:
 def health() -> dict[str, Any]:
     _require_engine()
     assert state.panel is not None
+    active_tickers = int(state.panel.metadata["has_price_data"].sum()) if "has_price_data" in state.panel.metadata.columns else int(len(state.panel.tickers))
     return {
         "status": "ok",
         "load_seconds": state.load_seconds,
         "trading_days": int(len(state.panel.dates)),
-        "tickers": int(len(state.panel.tickers)),
+        "tickers": active_tickers,
+        "panel_tickers": int(len(state.panel.tickers)),
         "date_start": state.panel.dates.min().strftime("%Y-%m-%d"),
         "date_end": state.panel.dates.max().strftime("%Y-%m-%d"),
         "sec_filings": int(len(state.panel.fundamentals_pit)),

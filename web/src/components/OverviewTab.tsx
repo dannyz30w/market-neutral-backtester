@@ -54,6 +54,7 @@ function extractIntervals(
 
 export function OverviewTab({ data, params }: OverviewTabProps) {
   const [logScale, setLogScale] = useState(false);
+  const [showSpy, setShowSpy] = useState(false);
   const { summary, timeseries, is_oos_split_date } = data;
   const { net, gross, spy, cost_drag, attribution_net } = summary;
 
@@ -96,28 +97,54 @@ export function OverviewTab({ data, params }: OverviewTabProps) {
         itemWidth: 14,
         itemHeight: 8,
       },
-      grid: { left: 56, right: 22, top: 34, bottom: 28 },
+      grid: { left: 56, right: showSpy ? 54 : 22, top: 38, bottom: 28 },
       xAxis: {
         type: 'category',
         data: dates,
         axisLine: { lineStyle: { color: '#1e293b' } },
         axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' },
       },
-      yAxis: {
-        type: logScale ? 'log' : 'value',
-        scale: true,
-        splitLine: { lineStyle: { color: '#162032' } },
-        axisLabel: {
-          color: '#64748b',
-          fontSize: 10,
-          fontFamily: 'JetBrains Mono',
-          formatter: (v: number) => `${v.toFixed(2)}x`,
-        },
-      },
+      yAxis: showSpy
+        ? [
+            {
+              type: logScale ? 'log' : 'value',
+              scale: true,
+              splitLine: { lineStyle: { color: '#162032' } },
+              axisLabel: {
+                color: '#64748b',
+                fontSize: 10,
+                fontFamily: 'JetBrains Mono',
+                formatter: (v: number) => `${v.toFixed(2)}x`,
+              },
+            },
+            {
+              type: logScale ? 'log' : 'value',
+              scale: true,
+              splitLine: { show: false },
+              axisLabel: {
+                color: '#64748b',
+                fontSize: 10,
+                fontFamily: 'JetBrains Mono',
+                formatter: (v: number) => `${v.toFixed(1)}x`,
+              },
+            },
+          ]
+        : {
+            type: logScale ? 'log' : 'value',
+            scale: true,
+            splitLine: { lineStyle: { color: '#162032' } },
+            axisLabel: {
+              color: '#64748b',
+              fontSize: 10,
+              fontFamily: 'JetBrains Mono',
+              formatter: (v: number) => `${v.toFixed(2)}x`,
+            },
+          },
       series: [
         {
           name: 'Net Strategy (After Costs)',
           type: 'line',
+          yAxisIndex: 0,
           data: timeseries.map((p) => p.eq_net),
           showSymbol: false,
           lineStyle: { width: 2.2, color: '#10b981' },
@@ -141,22 +168,28 @@ export function OverviewTab({ data, params }: OverviewTabProps) {
         {
           name: 'Gross Strategy (Pre-Costs)',
           type: 'line',
+          yAxisIndex: 0,
           data: timeseries.map((p) => p.eq_gross),
           showSymbol: false,
-          lineStyle: { width: 1.6, type: 'dashed', color: '#f59e0b' },
+          lineStyle: { width: 1.8, type: 'dashed', color: '#f59e0b' },
           itemStyle: { color: '#f59e0b' },
         },
-        {
-          name: 'SPY Benchmark',
-          type: 'line',
-          data: timeseries.map((p) => p.eq_spy),
-          showSymbol: false,
-          lineStyle: { width: 1.4, color: '#64748b' },
-          itemStyle: { color: '#64748b' },
-        },
+        ...(showSpy
+          ? [
+              {
+                name: 'SPY Benchmark (Right)',
+                type: 'line',
+                yAxisIndex: 1,
+                data: timeseries.map((p) => p.eq_spy),
+                showSymbol: false,
+                lineStyle: { width: 1.3, color: '#64748b', opacity: 0.8 },
+                itemStyle: { color: '#64748b' },
+              },
+            ]
+          : []),
       ],
     };
-  }, [dates, timeseries, logScale, cbAreas, splitMarkerDate]);
+  }, [dates, timeseries, logScale, showSpy, cbAreas, splitMarkerDate]);
 
   const drawdownOption = useMemo<echarts.EChartsCoreOption>(() => {
     const triggerLine = params.circuit_breaker ? -params.cb_trigger_dd * 100 : null;
@@ -419,7 +452,7 @@ export function OverviewTab({ data, params }: OverviewTabProps) {
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-emerald-400" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-              Cumulative Equity Curve — Gross vs. Net Spread vs. SPY
+              Cumulative Equity Curve — Gross vs. Net Spread{showSpy ? ' vs. SPY (Right Axis)' : ''}
             </h3>
             {cost_drag.circuit_breaker_days > 0 && (
               <span className="flex items-center gap-1 rounded bg-rose-500/15 px-2 py-0.5 font-mono-num text-[10px] text-rose-300">
@@ -429,25 +462,38 @@ export function OverviewTab({ data, params }: OverviewTabProps) {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1 rounded border border-slate-800 bg-[#090d14] p-0.5 text-[11px]">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setLogScale(false)}
-              className={`rounded px-2 py-0.5 ${
-                !logScale ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
+              onClick={() => setShowSpy((v) => !v)}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium transition ${
+                showSpy
+                  ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
+                  : 'border-slate-800 bg-[#090d14] text-slate-400 hover:text-slate-200'
               }`}
             >
-              Linear
+              {showSpy ? 'SPY: On (Right Axis)' : 'Show SPY'}
             </button>
-            <button
-              type="button"
-              onClick={() => setLogScale(true)}
-              className={`rounded px-2 py-0.5 ${
-                logScale ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Log
-            </button>
+            <div className="flex items-center gap-1 rounded border border-slate-800 bg-[#090d14] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setLogScale(false)}
+                className={`rounded px-2 py-0.5 ${
+                  !logScale ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Linear
+              </button>
+              <button
+                type="button"
+                onClick={() => setLogScale(true)}
+                className={`rounded px-2 py-0.5 ${
+                  logScale ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Log
+              </button>
+            </div>
           </div>
         </div>
         <EChartBox option={equityOption} height={330} />

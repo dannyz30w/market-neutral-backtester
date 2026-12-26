@@ -207,9 +207,12 @@ export default function App() {
             {copiedLink ? 'Copied' : 'Share'}
           </button>
 
-          {backtest && (
+          {(activeTab === 'compare' ? compare : backtest) && (
             <span className="rounded border border-slate-800 bg-[#080c12] px-2 py-1 font-mono-num text-[11px] text-emerald-400">
-              {backtest.runtime_ms.toFixed(0)} ms
+              {(() => {
+                const ms = activeTab === 'compare' ? compare!.runtime_ms : backtest!.runtime_ms;
+                return ms < 1 ? '<1 ms' : `${ms.toFixed(0)} ms`;
+              })()}
             </span>
           )}
         </div>

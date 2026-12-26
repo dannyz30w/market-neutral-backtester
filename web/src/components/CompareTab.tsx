@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type * as echarts from 'echarts';
 import { GitCompareArrows } from 'lucide-react';
 import type { CompareResponse, StrategyId } from '../types';
@@ -29,6 +29,8 @@ const SHORT_NAMES: Record<string, string> = {
 };
 
 export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabProps) {
+  const [showSpy, setShowSpy] = useState(false);
+
   const overlayOption = useMemo<echarts.EChartsCoreOption>(() => {
     if (!compare) return {};
     const dates = compare.equity_curves.map((p) => String(p.date));
@@ -36,22 +38,28 @@ export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabPro
       ...compare.ordered_ids.map((sid) => ({
         name: SHORT_NAMES[sid] || sid,
         type: 'line',
+        yAxisIndex: 0,
         data: compare.equity_curves.map((p) => Number(p[sid] ?? 1)),
         showSymbol: false,
         lineStyle: {
-          width: sid === 'pod_blend' ? 2.8 : 1.5,
+          width: sid === 'pod_blend' ? 2.8 : 1.6,
           color: COLORS[sid] || '#94a3b8',
         },
         itemStyle: { color: COLORS[sid] || '#94a3b8' },
       })),
-      {
-        name: 'SPY Benchmark',
-        type: 'line',
-        data: compare.equity_curves.map((p) => Number(p.spy ?? 1)),
-        showSymbol: false,
-        lineStyle: { width: 1.2, type: 'dashed', color: COLORS.spy },
-        itemStyle: { color: COLORS.spy },
-      },
+      ...(showSpy
+        ? [
+            {
+              name: 'SPY (Right)',
+              type: 'line',
+              yAxisIndex: 1,
+              data: compare.equity_curves.map((p) => Number(p.spy ?? 1)),
+              showSymbol: false,
+              lineStyle: { width: 1.2, type: 'dashed', color: COLORS.spy },
+              itemStyle: { color: COLORS.spy },
+            },
+          ]
+        : []),
     ];
 
     return {
@@ -63,27 +71,52 @@ export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabPro
         textStyle: { color: '#e2e8f0', fontSize: 11, fontFamily: 'JetBrains Mono' },
       },
       legend: { top: 2, right: 12, textStyle: { color: '#94a3b8', fontSize: 11 } },
-      grid: { left: 54, right: 20, top: 34, bottom: 28 },
+      grid: { left: 54, right: showSpy ? 54 : 20, top: 34, bottom: 26 },
       xAxis: {
         type: 'category',
         data: dates,
         axisLine: { lineStyle: { color: '#1e293b' } },
         axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' },
       },
-      yAxis: {
-        type: 'value',
-        scale: true,
-        splitLine: { lineStyle: { color: '#162032' } },
-        axisLabel: {
-          color: '#64748b',
-          fontSize: 10,
-          fontFamily: 'JetBrains Mono',
-          formatter: (v: number) => `${v.toFixed(2)}x`,
-        },
-      },
+      yAxis: showSpy
+        ? [
+            {
+              type: 'value',
+              scale: true,
+              splitLine: { lineStyle: { color: '#162032' } },
+              axisLabel: {
+                color: '#64748b',
+                fontSize: 10,
+                fontFamily: 'JetBrains Mono',
+                formatter: (v: number) => `${v.toFixed(2)}x`,
+              },
+            },
+            {
+              type: 'value',
+              scale: true,
+              splitLine: { show: false },
+              axisLabel: {
+                color: '#64748b',
+                fontSize: 10,
+                fontFamily: 'JetBrains Mono',
+                formatter: (v: number) => `${v.toFixed(1)}x`,
+              },
+            },
+          ]
+        : {
+            type: 'value',
+            scale: true,
+            splitLine: { lineStyle: { color: '#162032' } },
+            axisLabel: {
+              color: '#64748b',
+              fontSize: 10,
+              fontFamily: 'JetBrains Mono',
+              formatter: (v: number) => `${v.toFixed(2)}x`,
+            },
+          },
       series,
     };
-  }, [compare]);
+  }, [compare, showSpy]);
 
   if (loading || !compare) {
     return (
@@ -112,10 +145,23 @@ export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabPro
 
       {/* Overlay Equity Curve */}
       <div className="rounded-lg border border-slate-800/90 bg-[#0d131d] p-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-200">
-          Net Equity Curves — 4 Independent Sleeves vs. Equal-Risk Pod Blend vs. SPY
-        </h3>
-        <EChartBox option={overlayOption} height={320} />
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Net Equity Curves — 4 Independent Sleeves vs. Equal-Risk Pod Blend{showSpy ? ' vs. SPY (Right Axis)' : ''}
+          </h3>
+          <button
+            type="button"
+            onClick={() => setShowSpy((v) => !v)}
+            className={`rounded border px-2 py-0.5 text-[11px] font-medium transition ${
+              showSpy
+                ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
+                : 'border-slate-800 bg-[#090d14] text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {showSpy ? 'SPY: On (Right Axis)' : 'Show SPY'}
+          </button>
+        </div>
+        <EChartBox option={overlayOption} height={265} />
       </div>
 
       {/* Comparison Scorecard Table */}
@@ -123,16 +169,16 @@ export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabPro
         <table className="w-full font-mono-num text-xs">
           <thead>
             <tr className="border-b border-slate-800 bg-[#0a0f18] text-[11px] uppercase tracking-wider text-slate-400">
-              <th className="px-4 py-2.5 text-left font-sans">Strategy Sleeve</th>
-              <th className="px-3 py-2.5 text-right">Gross CAGR</th>
-              <th className="px-3 py-2.5 text-right">Net CAGR</th>
-              <th className="px-3 py-2.5 text-right">Net Sharpe</th>
-              <th className="px-3 py-2.5 text-right">Gross Sharpe</th>
-              <th className="px-3 py-2.5 text-right">FF6 Alpha (t)</th>
-              <th className="px-3 py-2.5 text-right">Max DD</th>
-              <th className="px-3 py-2.5 text-right">SPY Beta</th>
-              <th className="px-3 py-2.5 text-right">Turnover</th>
-              <th className="px-4 py-2.5 text-right">Cost Drag</th>
+              <th className="px-4 py-2 text-left font-sans">Strategy Sleeve</th>
+              <th className="px-3 py-2 text-right">Gross CAGR</th>
+              <th className="px-3 py-2 text-right">Net CAGR</th>
+              <th className="px-3 py-2 text-right">Net Sharpe</th>
+              <th className="px-3 py-2 text-right">Gross Sharpe</th>
+              <th className="px-3 py-2 text-right">FF6 Alpha (t)</th>
+              <th className="px-3 py-2 text-right">Max DD</th>
+              <th className="px-3 py-2 text-right">SPY Beta</th>
+              <th className="px-3 py-2 text-right">Turnover</th>
+              <th className="px-4 py-2 text-right">Cost Drag</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60">
@@ -144,26 +190,26 @@ export function CompareTab({ compare, loading, onSelectStrategy }: CompareTabPro
                   s.strategy_id === 'pod_blend' ? 'bg-emerald-950/20 font-semibold' : ''
                 }`}
               >
-                <td className="px-4 py-2.5 font-sans">
+                <td className="px-4 py-2 font-sans">
                   <div className="flex items-center gap-2">
                     <span
-                      className="inline-block h-2.5 w-2.5 rounded-full"
+                      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: COLORS[s.strategy_id] }}
                     />
-                    <span className="text-slate-100">{s.name}</span>
+                    <span className="whitespace-nowrap text-slate-100">{s.name}</span>
                   </div>
                 </td>
-                <td className="px-3 py-2.5 text-right text-amber-300">{fmtPct(s.gross_cagr, 2, true)}</td>
-                <td className={`px-3 py-2.5 text-right ${toneClass(s.net_cagr)}`}>{fmtPct(s.net_cagr, 2, true)}</td>
-                <td className={`px-3 py-2.5 text-right ${toneClass(s.net_sharpe)}`}>{fmtNum(s.net_sharpe, 2)}</td>
-                <td className="px-3 py-2.5 text-right text-slate-400">{fmtNum(s.gross_sharpe, 2)}</td>
-                <td className={`px-3 py-2.5 text-right ${toneClass(s.alpha_ann)}`}>
+                <td className="px-3 py-2 text-right text-amber-300">{fmtPct(s.gross_cagr, 2, true)}</td>
+                <td className={`px-3 py-2 text-right ${toneClass(s.net_cagr)}`}>{fmtPct(s.net_cagr, 2, true)}</td>
+                <td className={`px-3 py-2 text-right ${toneClass(s.net_sharpe)}`}>{fmtNum(s.net_sharpe, 2)}</td>
+                <td className="px-3 py-2 text-right text-slate-400">{fmtNum(s.gross_sharpe, 2)}</td>
+                <td className={`px-3 py-2 text-right whitespace-nowrap ${toneClass(s.alpha_ann)}`}>
                   {fmtPct(s.alpha_ann, 2, true)} ({fmtNum(s.alpha_tstat, 2)}){s.alpha_sig}
                 </td>
-                <td className="px-3 py-2.5 text-right text-rose-400">{fmtPct(s.max_drawdown, 2)}</td>
-                <td className="px-3 py-2.5 text-right text-sky-300">{fmtNum(s.realized_beta, 3, true)}</td>
-                <td className="px-3 py-2.5 text-right text-slate-300">{fmtNum(s.ann_turnover, 1)}x</td>
-                <td className="px-4 py-2.5 text-right text-rose-300">-{fmtPct(s.total_cost_ann, 2)}</td>
+                <td className="px-3 py-2 text-right text-rose-400">{fmtPct(s.max_drawdown, 2)}</td>
+                <td className="px-3 py-2 text-right text-sky-300">{fmtNum(s.realized_beta, 3, true)}</td>
+                <td className="px-3 py-2 text-right text-slate-300">{fmtNum(s.ann_turnover, 1)}x</td>
+                <td className="px-4 py-2 text-right text-rose-300">-{fmtPct(s.total_cost_ann, 2)}</td>
               </tr>
             ))}
           </tbody>
