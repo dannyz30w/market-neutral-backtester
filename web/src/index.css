@@ -1,30 +1,108 @@
 @import "tailwindcss";
 
+:root {
+  --paper: #F7F6F2;
+  --paper-rail: #F1EFE9;
+  --surface: #FFFFFF;
+  --rule: #E2DFD7;
+  --rule-strong: #C9C4B8;
+  --ink: #141413;
+  --ink-muted: #57534E;
+  --ink-subtle: #827C73;
+  --accent: #1B365D;
+  --positive: #0F6B4A;
+  --negative: #B42318;
+  --ochre: #B45309;
+}
+
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #080c12;
-    color: #e2e8f0;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-feature-settings: "cv02", "cv03", "cv04";
+  }
+
+  .font-serif-display {
+    font-family: 'Source Serif 4', Georgia, Cambria, serif;
+    letter-spacing: -0.015em;
   }
 
   .font-mono-num {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 }
 
-/* Crisp dark terminal scrollbars */
+/* Custom hairline range sliders — restrained architectural styling */
+input[type='range'].hairline-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: #D4D0C5;
+  border-radius: 1px;
+  cursor: pointer;
+}
+
+input[type='range'].hairline-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: #1B365D;
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.25);
+  transition: background-color 120ms ease;
+}
+
+input[type='range'].hairline-slider::-webkit-slider-thumb:hover {
+  background: #141413;
+}
+
+input[type='range'].hairline-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: #1B365D;
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.25);
+}
+
+/* Top hairline indeterminate progress animation */
+@keyframes loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.animate-loading-bar {
+  animation: loading-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Quiet paper scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b1019;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #233044;
-  border-radius: 3px;
+  background: #D5D1C7;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334663;
+  background: #B5AFA2;
 }

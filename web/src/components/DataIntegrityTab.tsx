@@ -1,12 +1,18 @@
 import { useMemo } from 'react';
 import type * as echarts from 'echarts';
-import { AlertCircle, CheckCircle2, Database, Info } from 'lucide-react';
 import type { DataIntegrityResponse } from '../types';
+import { EDITORIAL_TOOLTIP } from '../api';
 import { EChartBox } from './EChartBox';
 
 interface DataIntegrityTabProps {
   integrity: DataIntegrityResponse | null;
 }
+
+const SEVERITY_LABEL: Record<'mitigated' | 'caveat' | 'info', { text: string; cls: string }> = {
+  mitigated: { text: 'Mitigated', cls: 'border-[#0F6B4A]/30 bg-[#E6F4EE] text-[#0B4F36]' },
+  caveat: { text: 'Caveat', cls: 'border-[#B45309]/30 bg-[#FEF3C7]/60 text-[#92400E]' },
+  info: { text: 'Convention', cls: 'border-[#1B365D]/30 bg-[#EBF0F7] text-[#1B365D]' },
+};
 
 export function DataIntegrityTab({ integrity }: DataIntegrityTabProps) {
   const coverageOption = useMemo<echarts.EChartsCoreOption>(() => {
@@ -14,31 +20,26 @@ export function DataIntegrityTab({ integrity }: DataIntegrityTabProps) {
     const dates = integrity.coverage_series.map((d) => d.date);
     return {
       backgroundColor: 'transparent',
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: '#0f172a',
-        borderColor: '#334155',
-        textStyle: { color: '#e2e8f0', fontSize: 11, fontFamily: 'JetBrains Mono' },
-      },
+      tooltip: { ...EDITORIAL_TOOLTIP, trigger: 'axis' },
       legend: {
         top: 0,
-        left: 'center',
+        left: 0,
         itemWidth: 14,
         itemGap: 14,
-        textStyle: { color: '#94a3b8', fontSize: 10 },
+        textStyle: { color: '#57534E', fontSize: 11, fontFamily: 'IBM Plex Sans' },
       },
-      grid: { left: 48, right: 20, top: 44, bottom: 26 },
+      grid: { left: 46, right: 16, top: 38, bottom: 26 },
       xAxis: {
         type: 'category',
         data: dates,
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' },
+        axisLine: { lineStyle: { color: '#C9C4B8' } },
+        axisLabel: { color: '#78716C', fontSize: 10, fontFamily: 'IBM Plex Mono' },
       },
       yAxis: {
         type: 'value',
         max: 520,
-        splitLine: { lineStyle: { color: '#162032' } },
-        axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' },
+        splitLine: { lineStyle: { color: '#ECE9E2', type: 'dashed' } },
+        axisLabel: { color: '#78716C', fontSize: 10, fontFamily: 'IBM Plex Mono' },
       },
       series: [
         {
@@ -46,25 +47,25 @@ export function DataIntegrityTab({ integrity }: DataIntegrityTabProps) {
           type: 'line',
           data: integrity.coverage_series.map((d) => d.constituents),
           showSymbol: false,
-          lineStyle: { width: 1.4, type: 'dashed', color: '#94a3b8' },
-          itemStyle: { color: '#94a3b8' },
+          lineStyle: { width: 1.3, type: 'dashed', color: '#827C73' },
+          itemStyle: { color: '#827C73' },
         },
         {
           name: 'Price Covered',
           type: 'line',
           data: integrity.coverage_series.map((d) => d.price_covered),
           showSymbol: false,
-          lineStyle: { width: 2.0, color: '#10b981' },
-          itemStyle: { color: '#10b981' },
-          areaStyle: { color: 'rgba(16, 185, 129, 0.12)' },
+          lineStyle: { width: 2.0, color: '#0F6B4A' },
+          itemStyle: { color: '#0F6B4A' },
+          areaStyle: { color: 'rgba(15, 107, 74, 0.08)' },
         },
         {
           name: 'SEC PIT Covered',
           type: 'line',
           data: integrity.coverage_series.map((d) => d.fundamental_covered),
           showSymbol: false,
-          lineStyle: { width: 1.8, color: '#38bdf8' },
-          itemStyle: { color: '#38bdf8' },
+          lineStyle: { width: 1.7, color: '#1B365D' },
+          itemStyle: { color: '#1B365D' },
         },
       ],
     };
@@ -75,30 +76,29 @@ export function DataIntegrityTab({ integrity }: DataIntegrityTabProps) {
     return {
       backgroundColor: 'transparent',
       tooltip: {
+        ...EDITORIAL_TOOLTIP,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        backgroundColor: '#0f172a',
-        borderColor: '#334155',
-        textStyle: { color: '#e2e8f0', fontSize: 11, fontFamily: 'JetBrains Mono' },
       },
-      grid: { left: 48, right: 18, top: 20, bottom: 28 },
+      grid: { left: 50, right: 16, top: 18, bottom: 26 },
       xAxis: {
         type: 'category',
         data: integrity.filing_lag_histogram.map((b) => b.bucket),
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#94a3b8', fontSize: 10, fontFamily: 'JetBrains Mono' },
+        axisLine: { lineStyle: { color: '#C9C4B8' } },
+        axisLabel: { color: '#57534E', fontSize: 10, fontFamily: 'IBM Plex Mono' },
       },
       yAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: '#162032' } },
-        axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' },
+        splitLine: { lineStyle: { color: '#ECE9E2', type: 'dashed' } },
+        axisLabel: { color: '#78716C', fontSize: 10, fontFamily: 'IBM Plex Mono' },
       },
       series: [
         {
           name: 'SEC Filings',
           type: 'bar',
+          barMaxWidth: 34,
           data: integrity.filing_lag_histogram.map((b) => b.count),
-          itemStyle: { color: '#38bdf8', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: '#1B365D' },
         },
       ],
     };
@@ -106,8 +106,8 @@ export function DataIntegrityTab({ integrity }: DataIntegrityTabProps) {
 
   if (!integrity) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-slate-800 bg-[#0d131d] font-mono-num text-xs text-slate-400">
-        Loading Data Integrity Audit...
+      <div className="flex h-64 items-center justify-center border border-[#DFDCD2] bg-[#FFFFFF] font-mono-num text-[12px] text-[#78716C]">
+        Loading data integrity audit…
       </div>
     );
   }
@@ -115,121 +115,127 @@ export function DataIntegrityTab({ integrity }: DataIntegrityTabProps) {
   const u = integrity.universe_stats;
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-slate-800/80 bg-[#0d131d] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Database className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-sm font-semibold text-white">
-            Data Integrity, Point-in-Time Alignment & Survivorship Bias Disclosure
-          </h2>
-        </div>
-        <p className="mt-0.5 text-xs text-slate-400">
-          Candid audit of local DuckDB + Parquet data store ({integrity.date_range.start} → {integrity.date_range.end},{' '}
-          {integrity.date_range.trading_days} NYSE sessions; Kenneth French factors {integrity.factor_range.start} →{' '}
-          {integrity.factor_range.end}).
+    <div className="space-y-5">
+      <div className="border-b border-[#DFDCD2] pb-3">
+        <h2 className="font-serif-display text-[22px] font-semibold text-[#141413]">
+          Data Integrity, Point-in-Time Alignment &amp; Survivorship Disclosure
+        </h2>
+        <p className="mt-1 font-mono-num text-[11px] text-[#78716C]">
+          Local Parquet / DuckDB store · {integrity.date_range.start} to {integrity.date_range.end} (
+          {integrity.date_range.trading_days.toLocaleString()} NYSE sessions) · Kenneth French factors{' '}
+          {integrity.factor_range.start} to {integrity.factor_range.end}
         </p>
       </div>
 
-      {/* Audit KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="rounded-lg border border-slate-800 bg-[#0d131d] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400">Historical S&amp;P Tickers</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-white">{u.total_historical_constituents}</div>
-          <div className="mt-0.5 font-mono-num text-[11px] text-emerald-400">
-            {u.tickers_with_price_history} with prices
+      {/* Audit Summary Ledger */}
+      <div className="grid grid-cols-2 gap-px border border-[#DFDCD2] bg-[#E2DFD7] lg:grid-cols-5">
+        <div className="bg-[#FFFFFF] px-4 py-3">
+          <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#78716C]">Historical Constituents</div>
+          <div className="mt-1 font-mono-num text-[19px] font-semibold text-[#141413]">
+            {u.total_historical_constituents}
+          </div>
+          <div className="mt-0.5 font-mono-num text-[10.5px] text-[#0F6B4A]">
+            {u.tickers_with_price_history} with price history
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-[#0d131d] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400">Delisted Price Gaps</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-amber-300">{u.delisted_price_gaps}</div>
-          <div className="mt-0.5 font-mono-num text-[11px] text-slate-500">Explicitly audited below</div>
+        <div className="bg-[#FFFFFF] px-4 py-3">
+          <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#78716C]">Delisted Price Gaps</div>
+          <div className="mt-1 font-mono-num text-[19px] font-semibold text-[#B45309]">{u.delisted_price_gaps}</div>
+          <div className="mt-0.5 font-mono-num text-[10.5px] text-[#78716C]">Audited below</div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-[#0d131d] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400">Universe Coverage</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-emerald-400">{u.mean_coverage_pct.toFixed(1)}%</div>
-          <div className="mt-0.5 font-mono-num text-[11px] text-slate-400">
+        <div className="bg-[#FFFFFF] px-4 py-3">
+          <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#78716C]">Mean Daily Coverage</div>
+          <div className="mt-1 font-mono-num text-[19px] font-semibold text-[#0F6B4A]">
+            {u.mean_coverage_pct.toFixed(1)}%
+          </div>
+          <div className="mt-0.5 font-mono-num text-[10.5px] text-[#78716C]">
             {u.start_coverage_pct.toFixed(1)}% → {u.end_coverage_pct.toFixed(1)}%
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-[#0d131d] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400">SEC EDGAR PIT Filings</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-sky-300">
+        <div className="bg-[#FFFFFF] px-4 py-3">
+          <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#78716C]">SEC EDGAR Filings</div>
+          <div className="mt-1 font-mono-num text-[19px] font-semibold text-[#1B365D]">
             {u.total_sec_pit_filings.toLocaleString()}
           </div>
-          <div className="mt-0.5 font-mono-num text-[11px] text-slate-400">
+          <div className="mt-0.5 font-mono-num text-[10.5px] text-[#78716C]">
             Across {u.tickers_with_sec_fundamentals} CIKs
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-[#0d131d] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400">SEC Filing Lag</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-white">{u.median_sec_filing_lag_days}d</div>
-          <div className="mt-0.5 font-mono-num text-[11px] text-slate-400">
-            90th pct: {u.p90_sec_filing_lag_days}d (filed − end)
+        <div className="bg-[#FFFFFF] px-4 py-3">
+          <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#78716C]">Median Filing Lag</div>
+          <div className="mt-1 font-mono-num text-[19px] font-semibold text-[#141413]">
+            {u.median_sec_filing_lag_days}d
+          </div>
+          <div className="mt-0.5 font-mono-num text-[10.5px] text-[#78716C]">
+            90th pct {u.p90_sec_filing_lag_days}d (filed − end)
           </div>
         </div>
       </div>
 
       {/* Coverage & Filing Lag Charts */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="rounded-lg border border-slate-800/90 bg-[#0d131d] p-4">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-            Daily Point-in-Time S&amp;P 500 Universe Coverage Over Time
+        <section className="border border-[#DFDCD2] bg-[#FFFFFF] p-4">
+          <h3 className="mb-1.5 text-[13px] font-semibold text-[#141413]">
+            Daily Point-in-Time S&amp;P 500 Universe Coverage
           </h3>
-          <EChartBox option={coverageOption} height={250} />
-        </div>
-        <div className="rounded-lg border border-slate-800/90 bg-[#0d131d] p-4">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+          <EChartBox option={coverageOption} height={240} />
+        </section>
+        <section className="border border-[#DFDCD2] bg-[#FFFFFF] p-4">
+          <h3 className="mb-1.5 text-[13px] font-semibold text-[#141413]">
             SEC EDGAR Reporting Lag Distribution (filed_date − end_date)
           </h3>
-          <EChartBox option={lagOption} height={250} />
-        </div>
+          <EChartBox option={lagOption} height={240} />
+        </section>
       </div>
 
-      {/* Explicit Institutional Methodology Disclosures */}
-      <div className="rounded-lg border border-slate-800/90 bg-[#0d131d] p-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-200">
+      {/* Editorial Methodology & Bias Ledger */}
+      <section className="border border-[#DFDCD2] bg-[#FFFFFF]">
+        <div className="border-b border-[#DFDCD2] bg-[#FAF9F6] px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#57534E]">
           Methodology Disclosures &amp; Bias Audit
-        </h3>
-        <div className="space-y-2.5">
+        </div>
+        <div className="divide-y divide-[#ECE9E2]">
           {integrity.methodology_disclosures.map((d) => {
-            const Icon = d.severity === 'mitigated' ? CheckCircle2 : d.severity === 'caveat' ? AlertCircle : Info;
-            const style =
-              d.severity === 'mitigated'
-                ? 'border-emerald-500/25 bg-emerald-950/15 text-emerald-300'
-                : d.severity === 'caveat'
-                  ? 'border-amber-500/30 bg-amber-950/15 text-amber-300'
-                  : 'border-sky-500/25 bg-sky-950/15 text-sky-300';
+            const badge = SEVERITY_LABEL[d.severity];
             return (
-              <div key={d.title} className={`rounded-md border p-3 ${style}`}>
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{d.title}</span>
+              <div key={d.title} className="grid grid-cols-1 gap-2 px-4 py-3 md:grid-cols-12 md:items-start">
+                <div className="md:col-span-4">
+                  <span
+                    className={`inline-block rounded-[2px] border px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase ${badge.cls}`}
+                  >
+                    {badge.text}
+                  </span>
+                  <div className="mt-1 text-[12.5px] font-semibold text-[#141413]">{d.title}</div>
                 </div>
-                <p className="mt-1 pl-6 text-xs leading-relaxed text-slate-300">{d.detail}</p>
+                <p className="text-[12px] leading-relaxed text-[#57534E] md:col-span-8">{d.detail}</p>
               </div>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Sample of Missing / Delisted Constituents */}
-      <div className="rounded-lg border border-slate-800/90 bg-[#0d131d] p-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-200">
-          Audited Delisted / Acquired Constituent Gaps (Sample of {u.delisted_price_gaps} Missing Yahoo Series)
-        </h3>
-        <div className="flex flex-wrap gap-1.5">
+      {/* Audited Delisted Gaps Sample */}
+      <section className="border border-[#DFDCD2] bg-[#FFFFFF] p-4">
+        <div className="mb-2.5 flex items-baseline justify-between gap-2">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#57534E]">
+            Audited Delisted / Acquired Constituent Gaps
+          </h3>
+          <span className="font-mono-num text-[11px] text-[#78716C]">
+            Showing 40 of {u.delisted_price_gaps} former S&amp;P 500 symbols without Yahoo history (&lt;20 bars)
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-mono-num text-[11px] sm:grid-cols-3 lg:grid-cols-5">
           {integrity.delisted_gaps_sample.map((g) => (
-            <span
+            <div
               key={g.ticker}
               title={g.company_name}
-              className="rounded border border-slate-800 bg-[#090d14] px-2 py-1 font-mono-num text-[11px] text-slate-300"
+              className="truncate border-b border-[#F2EFE8] py-1 text-[#57534E]"
             >
-              <strong className="text-amber-300">{g.ticker}</strong>{' '}
-              <span className="text-slate-500">{g.company_name.slice(0, 22)}</span>
-            </span>
+              <strong className="mr-1.5 text-[#141413]">{g.ticker}</strong>
+              <span className="font-sans text-[#78716C]">{g.company_name}</span>
+            </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

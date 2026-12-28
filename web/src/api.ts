@@ -76,6 +76,12 @@ export function parseUrlState(): { params: BacktestParams; tab: TabId } {
   const win = sp.get('window');
   const split = sp.get('split');
 
+  const cbTrig = parseNumParam(sp.get('cb_trig'), DEFAULT_PARAMS.cb_trigger_dd, 0.02, 0.5);
+  const cbRec = Math.min(
+    parseNumParam(sp.get('cb_rec'), DEFAULT_PARAMS.cb_recover_dd, 0.0, 0.45),
+    Number((cbTrig * 0.95).toFixed(3)),
+  );
+
   const params: BacktestParams = {
     ...DEFAULT_PARAMS,
     strategy_id: VALID_STRATEGIES.includes(strategy as StrategyId)
@@ -101,8 +107,8 @@ export function parseUrlState(): { params: BacktestParams; tab: TabId } {
     borrow_gc_bps: parseNumParam(sp.get('gc'), DEFAULT_PARAMS.borrow_gc_bps, 0, 500),
     borrow_htb_bps: parseNumParam(sp.get('htb'), DEFAULT_PARAMS.borrow_htb_bps, 0, 2000),
     circuit_breaker: parseBoolParam(sp.get('cb'), DEFAULT_PARAMS.circuit_breaker),
-    cb_trigger_dd: parseNumParam(sp.get('cb_trig'), DEFAULT_PARAMS.cb_trigger_dd, 0.02, 0.5),
-    cb_recover_dd: parseNumParam(sp.get('cb_rec'), DEFAULT_PARAMS.cb_recover_dd, 0.0, 0.45),
+    cb_trigger_dd: cbTrig,
+    cb_recover_dd: cbRec,
     cb_leverage_mult: parseNumParam(sp.get('cb_mult'), DEFAULT_PARAMS.cb_leverage_mult, 0.1, 0.95),
     reversal_window: Math.round(parseNumParam(sp.get('rev_win'), DEFAULT_PARAMS.reversal_window, 1, 21)),
     momentum_vol_scale: parseBoolParam(sp.get('mom_vs'), DEFAULT_PARAMS.momentum_vol_scale),
@@ -140,10 +146,16 @@ export function buildShareableSearch(params: BacktestParams, tab: TabId): string
   if (params.circuit_breaker && params.cb_trigger_dd !== DEFAULT_PARAMS.cb_trigger_dd) {
     sp.set('cb_trig', String(params.cb_trigger_dd));
   }
-  if (params.strategy_id === 'reversal_st' && params.reversal_window !== DEFAULT_PARAMS.reversal_window) {
+  if (params.circuit_breaker && params.cb_recover_dd !== DEFAULT_PARAMS.cb_recover_dd) {
+    sp.set('cb_rec', String(params.cb_recover_dd));
+  }
+  if (params.circuit_breaker && params.cb_leverage_mult !== DEFAULT_PARAMS.cb_leverage_mult) {
+    sp.set('cb_mult', String(params.cb_leverage_mult));
+  }
+  if (params.reversal_window !== DEFAULT_PARAMS.reversal_window) {
     sp.set('rev_win', String(params.reversal_window));
   }
-  if (params.strategy_id === 'momentum_12_1' && params.momentum_vol_scale) {
+  if (params.momentum_vol_scale) {
     sp.set('mom_vs', '1');
   }
   if (params.is_oos_split_date !== DEFAULT_PARAMS.is_oos_split_date) sp.set('split', params.is_oos_split_date);
@@ -196,11 +208,26 @@ export function fmtBps(v: number | null | undefined, digits = 0): string {
   return `${(v * 10000).toFixed(digits)} bps`;
 }
 
+/** Print-ink directional colors (deep forest green / editorial crimson / warm charcoal). */
 export function toneClass(v: number | null | undefined, inverse = false): string {
-  if (v === null || v === undefined || Number.isNaN(v)) return 'text-slate-300';
+  if (v === null || v === undefined || Number.isNaN(v)) return 'text-[#57534E]';
   const positive = inverse ? v < 0 : v > 0;
   const negative = inverse ? v > 0 : v < 0;
-  if (positive) return 'text-emerald-400';
-  if (negative) return 'text-rose-400';
-  return 'text-slate-300';
+  if (positive) return 'text-[#0F6B4A]';
+  if (negative) return 'text-[#B42318]';
+  return 'text-[#141413]';
 }
+
+/** Shared editorial ECharts tooltip theme so every chart feels cohesive and print-crisp. */
+export const EDITORIAL_TOOLTIP = {
+  backgroundColor: '#FFFFFF',
+  borderColor: '#D5D1C7',
+  borderWidth: 1,
+  padding: [8, 10],
+  textStyle: {
+    color: '#141413',
+    fontSize: 11,
+    fontFamily: 'IBM Plex Mono',
+  },
+  extraCssText: 'box-shadow: 0 4px 12px rgba(20, 20, 19, 0.08); border-radius: 2px;',
+};
